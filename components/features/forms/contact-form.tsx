@@ -2,14 +2,36 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { postEnquiry } from '@/lib/enquiries/submit';
 
 const ContactForm = () => {
+  /*
+   * A garment named in the URL.
+   *
+   * The bag button on every product card links here as
+   * `/contact-us?product=<id>&name=<name>` — see `components/features/products/card-actions.tsx`
+   * for why that button is an enquiry rather than a basket. This is the other end of it: the
+   * message arrives already written, so the visitor's only job is to say what they want to
+   * know. An enquiry form that made them retype the name of the dress they just tapped would
+   * be the kind of thing that loses the enquiry.
+   *
+   * The id rides along in the message too, because `Enquiry` has no product column and the
+   * shop needs to know *which* "Ochre Indo-Western Pleated Set" if there are ever two.
+   */
+  const params = useSearchParams();
+  const askedAbout = params.get('name')?.trim() ?? '';
+  const askedAboutId = params.get('product')?.trim() ?? '';
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    message: '',
+    message: askedAbout
+      ? `I would like to enquire about "${askedAbout}"${askedAboutId ? ` (ref ${askedAboutId.slice(0, 8)})` : ''}.
+
+`
+      : '',
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {

@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { siteCopy } from '@/lib/content/site-copy';
 import AnnouncementBar from '@/components/layout/announcement-bar';
 import NavSearch from '@/components/layout/nav-search';
+import WishlistIndicator from '@/components/layout/wishlist-indicator';
 import {
   NavCategoryCards,
   NavCategoryList,
@@ -313,9 +314,13 @@ const NavBar = () => {
             ))}
           </ul>
 
-          {/* The right end. One affordance, because one of the three in the mock-up is real:
-              see the comment in `nav-search.tsx` for why the heart and the bag are not here. */}
-          <NavSearch className="shrink-0" />
+          {/* The right end. Two of the mock-up's three controls, both real: search, and the
+              saved-pieces count. The bag is not here — see `wishlist-indicator.tsx` for why a
+              badge on a bag would be counting nothing on a shop with no checkout. */}
+          <div className="flex shrink-0 items-center gap-0.5">
+            <NavSearch />
+            <WishlistIndicator />
+          </div>
         </div>
 
         {/* Mobile bar: logo centred, menu button right, as before. */}
