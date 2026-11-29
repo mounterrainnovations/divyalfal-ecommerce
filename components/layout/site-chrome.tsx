@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import NavBar from '@/components/layout/navbar';
+import SmoothScroll from '@/components/layout/smooth-scroll';
 
 /**
  * The storefront's chrome, and the one place that decides where it does not belong.
@@ -33,6 +34,14 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
 
   return (
     <>
+      {/*
+        Smooth scrolling is a storefront behaviour and deliberately sits inside this branch:
+        the portal above returns before it. An admin screen is a working tool — sticky table
+        heads, sheets that lock the body, long lists being scanned — and inertia there is
+        friction rather than polish. See `smooth-scroll.tsx` for the rest of the reasoning,
+        including why it destroys itself under `prefers-reduced-motion`.
+      */}
+      <SmoothScroll />
       <NavBar />
       {/*
         Clears the fixed header, which is now the announcement strip (40px) plus the bar
