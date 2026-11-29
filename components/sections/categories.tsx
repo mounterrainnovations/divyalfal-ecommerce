@@ -7,7 +7,6 @@ import { useShowcase } from '@/lib/hooks/useShowcase';
 import {
   BAND,
   Botanicals,
-  CONTAINER,
   HEADING_GAP,
   SECTION,
   SectionMasthead,
@@ -18,23 +17,25 @@ import { cn } from '@/lib/utils';
  * The `sizes` hint for an arch tile.
  *
  * This is the one number in the file that has to be *derived* rather than chosen, so the
- * arithmetic is written down. The slot is `CONTAINER` — `min(viewport, 1280px)` less its own
- * horizontal padding (16px below `sm`, 24px to `lg`, 32px above) — divided by the column count
- * at that breakpoint, less the column gaps. Worst case per range, rounded up:
+ * arithmetic is written down. The slot is `BAND_MEASURE` below — `min(viewport, 1600px)` less
+ * its own horizontal padding (16px below `sm`, 24px to `lg`, 32px above) — divided by the
+ * column count at that breakpoint, less the column gaps. Worst case per range, rounded up:
  *
- *   | viewport     | cols | pad | gap |  widest slot        | hint   |
- *   | < 640        |   2  |  16 |  12 | (639-44)/2  = 298px | 48vw   |
- *   | 640 – 1023   |   3  |  24 |  16 | (1023-80)/3 = 315px | 31vw   |
- *   | 1024 – 1279  |   4  |  32 |  20 | (1279-124)/4= 289px | 23vw   |
- *   | >= 1280      |   6  |  32 |  20 | (1216-100)/6= 186px | 190px  |
+ *   | viewport     | cols | pad | gap |  widest slot         | hint   |
+ *   | < 640        |   2  |  16 |  12 | (639-44)/2   = 298px | 48vw   |
+ *   | 640 - 1023   |   3  |  24 |  16 | (1023-80)/3  = 315px | 31vw   |
+ *   | 1024 - 1279  |   4  |  32 |  20 | (1279-124)/4 = 289px | 23vw   |
+ *   | 1280 - 1599  |   6  |  32 |  20 | (1599-164)/6 = 239px | 15vw   |
+ *   | >= 1600      |   6  |  32 |  20 | (1536-100)/6 = 240px | 240px  |
  *
- * The last row is a fixed pixel value and not a `vw` because the container stops growing at
- * `max-w-7xl`: past 1280px the tile is 186px on a 1440px monitor and 186px on a 5K one, and a
- * `vw` hint would keep inflating the request for a slot that no longer changes.
+ * The last row is a fixed pixel value and not a `vw` because the measure stops growing at
+ * 1600px: past that the tile is 240px on a 1600px monitor and 240px on a 5K one, and a `vw`
+ * hint would keep inflating the request for a slot that no longer changes. The row above it
+ * *is* a `vw`, because between 1280 and 1600 the measure is still the viewport.
  *
- * The breakpoints are 639/1023/1279 rather than 640/1024/1280 because `sizes` media queries are
- * `max-width` (inclusive) while Tailwind's are `min-width`; naming the breakpoint itself would
- * hand the smaller layout's hint to the first pixel of the larger one.
+ * The breakpoints are 639/1023/1279/1599 rather than 640/1024/1280/1600 because `sizes` media
+ * queries are `max-width` (inclusive) while Tailwind's are `min-width`; naming the breakpoint
+ * itself would hand the smaller layout's hint to the first pixel of the larger one.
  *
  * WHY NOT `SIZES.avatar`. That constant describes a 144px circle, which is what this section
  * used to draw. These tiles are up to 315px wide, so `avatar` would now under-request and the
@@ -43,7 +44,24 @@ import { cn } from '@/lib/utils';
  * rather than becoming a fifth entry nobody else can use.
  */
 const TILE_SIZES =
-  '(max-width: 639px) 48vw, (max-width: 1023px) 31vw, (max-width: 1279px) 23vw, 190px';
+  '(max-width: 639px) 48vw, (max-width: 1023px) 31vw, (max-width: 1279px) 23vw, ' +
+  '(max-width: 1599px) 15vw, 240px';
+
+/**
+ * This band's own measure, wider than the shared `CONTAINER`.
+ *
+ * `CONTAINER` is `max-w-7xl` — 1280px — which is the right measure for a column of text and
+ * for every other section on the page. Here it was leaving the six tiles at 186px on a 1440px
+ * monitor with a wide empty margin either side, and the owner asked for them bigger. Six
+ * portrait photographs are a different kind of content from a paragraph: they are the band's
+ * whole purpose and they want the width.
+ *
+ * 1600px takes a tile to 240px, up a little under a third, and the arches grow with it because
+ * their height is a ratio of it. It is deliberately a one-off here rather than a change to
+ * `CONTAINER` or a fifth entry in the shared tokens: widening the shared measure would move
+ * every band on the site, including the ones whose content is prose.
+ */
+const BAND_MEASURE = 'mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8';
 
 /**
  * The category band.
@@ -89,7 +107,7 @@ const Categories = () => {
     <section className={cn('relative', BAND, SECTION)}>
       <Botanicals />
 
-      <div className={cn(CONTAINER, 'relative')}>
+      <div className={cn(BAND_MEASURE, 'relative')}>
         {/* The eyebrow is passed in sentence case on purpose: `SectionMasthead` upper-cases it
             in CSS, so the stored string stays readable and a screen reader is not handed
             six shouted capitals. */}
