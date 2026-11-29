@@ -102,7 +102,28 @@ export default function HeroSlideshow({
 
   return (
     <div
-      className={cn('relative h-full w-full overflow-hidden bg-gray-100', className)}
+      /*
+        ABSOLUTE, NOT `h-full`, AND THIS IS A BUG FIX WITH A LESSON IN IT.
+        
+        This root used to be `relative h-full w-full`. On a desktop that worked, because the
+        hero's box is `lg:aspect-[21/9]` and an aspect ratio gives it a *definite* height. On a
+        phone the hero has no aspect ratio — its height comes from `min-h-[34rem]`, and a
+        percentage height does not resolve against a parent sized only by `min-height`. CSS
+        requires a definite height there; `min-height` does not supply one.
+        
+        So `height: 100%` computed to `auto`, every child in here is absolutely positioned and
+        therefore contributes nothing, and the element collapsed to **zero pixels tall** —
+        taking all four `fill` photographs with it. The hero box still measured 375x544, so the
+        page looked right in every layout measurement; it was simply empty. That is why this
+        survived a review and three rounds of overflow checks and was caught by someone looking
+        at the thing on a phone.
+        
+        Absolute positioning does not care how the parent got its height. The containing block
+        for an absolutely positioned element is the padding box of its positioned ancestor,
+        whose used height is known whether it came from a ratio, a height or a minimum. One
+        rule, correct at every breakpoint.
+      */
+      className={cn('absolute inset-0 overflow-hidden bg-gray-100', className)}
       role="region"
       aria-roledescription="carousel"
       aria-label={label}

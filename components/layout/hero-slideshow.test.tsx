@@ -71,6 +71,29 @@ describe('advanceIndex', () => {
 });
 
 describe('HeroSlideshow', () => {
+  /*
+   * A class assertion, which this suite otherwise avoids — and the exception is deliberate,
+   * because here the class IS the fix.
+   *
+   * The root was `relative h-full w-full`. A percentage height does not resolve against a
+   * parent sized only by `min-height`, which is exactly how the hero is sized below `lg`
+   * (above it an aspect ratio makes the height definite, which is why the desktop was fine).
+   * So on a phone this element collapsed to zero pixels and took all four `fill` photographs
+   * with it: the hero box still measured 375x544 and every overflow check still passed, but
+   * the section was empty. It shipped.
+   *
+   * jsdom has no layout engine, so no test here can measure the collapse. Pinning the rule
+   * that prevents it is the honest second best, and a reviewer who sees this fail will find
+   * the reasoning in `hero-slideshow.tsx`.
+   */
+  it('fills its parent by absolute positioning, never by a percentage height', () => {
+    const { container } = render(<HeroSlideshow slides={SLIDES} label="Runway photographs" />);
+    const root = container.firstElementChild;
+
+    expect(root).toHaveClass('absolute', 'inset-0');
+    expect(root?.className).not.toContain('h-full');
+  });
+
   it('shows the first slide, and gives only it loading priority', () => {
     render(<HeroSlideshow slides={SLIDES} label="Runway photographs" />);
 
