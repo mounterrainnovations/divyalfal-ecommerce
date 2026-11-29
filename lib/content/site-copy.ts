@@ -275,7 +275,17 @@ export const siteCopy = {
     ],
 
     about: {
-      heading: 'About Divyafal',
+      /*
+       * The heading is stored as its two halves because the owner's mock-up draws it in two
+       * tones: "Meet" in near-black and her name in maroon italic. `SectionMasthead` takes them
+       * as `title` and `accent`, so splitting them here is what lets the section render the
+       * mock-up without any component choosing its own red or its own slant.
+       *
+       * It read "About Divyafal" until the owner's About mock-up replaced it; that is an
+       * approved copy change, not a transcription of the old page.
+       */
+      heading: 'Meet',
+      headingAccent: 'Alpa Rawal',
       body: "In 2010, our founder embarked on an extraordinary journey with nothing but a dream and 16 carefully curated sarees. What started as a small venture has blossomed into a luxury fashion design studio that celebrates the art of personalized elegance. Today, Divyafal stands as a testament to the power of vision, creativity, and unwavering commitment to excellence. Our fashion show represents the culmination of years of artistic exploration and the celebration of individual style. This year's showcase promises to be our most spectacular yet, featuring cutting-edge designs, world-class models, and an unforgettable experience that defines luxury fashion.",
       image: '/About.jpeg',
       imageAlt: 'Divyafal Boutique',

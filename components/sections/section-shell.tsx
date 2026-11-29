@@ -166,12 +166,21 @@ export function SectionMasthead({
   return (
     <div className={cn(centred && 'text-center', className)}>
       {eyebrow ? (
-        <p className={cn(EYEBROW, centred && 'flex items-center justify-center gap-4')}>
-          {/* The flanking rules belong to the eyebrow in the mock-ups that centre it, and are
-              absent from the ones that align it left. */}
-          {centred ? <span aria-hidden="true" className="hidden h-px w-10 bg-[var(--gold)]/40 sm:block" /> : null}
+        <p className={cn(EYEBROW, 'flex items-center gap-4', centred && 'justify-center')}>
+          {/*
+            The hairlines either side of the eyebrow.
+
+            They were centre-only at first, on the reading that a rule to the left of a
+            left-aligned eyebrow would hang off the start of the column. The mock-ups say
+            otherwise: "ABOUT THE OWNER" is left-aligned in its column and still has one. So
+            both sides, both alignments.
+
+            Hidden below `sm`, where two 40px rules around a 150px phrase leave the phrase no
+            room to be read.
+          */}
+          <span aria-hidden="true" className="hidden h-px w-10 bg-[var(--gold)]/40 sm:block" />
           {eyebrow}
-          {centred ? <span aria-hidden="true" className="hidden h-px w-10 bg-[var(--gold)]/40 sm:block" /> : null}
+          <span aria-hidden="true" className="hidden h-px w-10 bg-[var(--gold)]/40 sm:block" />
         </p>
       ) : null}
 

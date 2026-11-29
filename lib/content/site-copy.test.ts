@@ -169,7 +169,10 @@ describe('siteCopy', () => {
     expect(siteCopy.home.explore.cta).toBe('View All');
     expect(siteCopy.home.style.heading).toBe('Shop By Style');
     expect(siteCopy.home.testimonialsHeading).toBe('What Our Customers Say');
-    expect(siteCopy.home.about.heading).toBe('About Divyafal');
+    // Two halves, because the About mock-up sets the founder's name in maroon italic beside a
+    // near-black "Meet". The owner approved the wording change from "About Divyafal".
+    expect(siteCopy.home.about.heading).toBe('Meet');
+    expect(siteCopy.home.about.headingAccent).toBe('Alpa Rawal');
     expect(siteCopy.home.values.heading).toBe('Our Values');
     expect(siteCopy.home.academy.heading).toBe('Virasat Academy');
     expect(siteCopy.home.academy.cta).toBe('Apply Now');
@@ -369,15 +372,17 @@ describe('siteCopy snapshot', () => {
   it('has not gained or lost a single leaf', () => {
     // Explicit, so an added or removed key is a loud failure rather than a quiet
     // snapshot update. Change this number only together with an approved copy change.
-    expect(Object.keys(flat)).toHaveLength(388);
+    // 389 since the About heading became two leaves, `heading` and `headingAccent`, for the
+    // owner's two-tone "Meet Alpa Rawal".
+    expect(Object.keys(flat)).toHaveLength(389);
   });
 
-  // The 370 above is a string count. The numeric leaves (garment prices, testimonial ratings)
+  // The 389 above is a string count. The numeric leaves (garment prices, testimonial ratings)
   // are content the snapshot cannot hold, so they get the same loud protection here: the CMS
-  // seed stores them, so the database holds 370 + 13 = 383 blocks, not 370.
+  // seed stores them too, so the database holds 389 + 13 = 402 blocks, not 389.
   it('has not gained or lost a single numeric leaf', () => {
     expect(Object.keys(numericLeaves(all))).toHaveLength(13);
-    expect(Object.keys(all)).toHaveLength(401);
+    expect(Object.keys(all)).toHaveLength(402);
   });
 
   it('matches the committed copy, string for string', () => {

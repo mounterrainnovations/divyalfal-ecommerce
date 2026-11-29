@@ -2,12 +2,27 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { ArrowRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { HomepageProduct } from '@/lib/common/product-interfaces';
 import { useCollections } from '@/lib/hooks/useCollections';
 import { visibleCollections, type Collection } from '@/lib/content/collections';
-import { SIZES } from '@/components/sections/section-shell';
+import {
+  BAND,
+  Botanicals,
+  CONTAINER,
+  EYEBROW,
+  HEADING,
+  SECTION,
+  SIZES,
+  SUBHEADING,
+} from '@/components/sections/section-shell';
+import {
+  ShowcaseCard,
+  ShowcaseCardSkeleton,
+  type ShowcaseProduct,
+} from '@/components/features/products/showcase-card';
+import { cn } from '@/lib/utils';
 
 /**
  * "Explore our collection" — the strip that shows what the collections *are*.
@@ -29,15 +44,26 @@ import { SIZES } from '@/components/sections/section-shell';
  * visible regression on the live site the moment this deploys.
  *
  * So: **if any visible collection exists, the strip shows collections. If none does, the strip
- * keeps showing the garments it shows today, unchanged, down to the placeholder cards.** The
- * section flips over by itself the moment the first collection is saved, and nothing has to be
- * deployed for it to happen.
+ * keeps showing the garments it shows today, down to the placeholder cards.** The section flips
+ * over by itself the moment the first collection is saved, and nothing has to be deployed for
+ * it to happen.
  *
  * `ready` from `useCollections` is why the two paths do not flash. The hook's default is an
  * empty list, and an empty list is not "nothing to draw" here, it is "draw the other thing" —
  * so committing to a layout before the fetch has answered would show the garment strip for a
  * frame on every shop that has collections. The skeleton covers the wait, which is the state
  * this section was already in while it fetched its products.
+ *
+ * ## What the restyle changed, and what it did not
+ *
+ * The mock-up is a two-column band: the masthead on the left, three product cards on the
+ * right. **Both paths got it** — the right-hand column is the same grid whether it holds
+ * collections or the fallback's garments, so the section's shape on the page no longer depends
+ * on which one is live. The data logic above is untouched; the fallback still fetches, still
+ * tops up from `mockProducts`, and still shows a placeholder as a placeholder.
+ *
+ * The cards themselves are `ShowcaseCard`, shared with "Shop By Style" because the owner drew
+ * the same card in both mock-ups.
  */
 
 interface HomepageSectionsResponse {
@@ -81,66 +107,33 @@ const mockProducts: HomepageProduct[] = [
   },
 ];
 
-const ProductCard = ({ product }: { product: HomepageProduct }) => {
-  const [isHovered, setIsHovered] = useState(false);
-
-  const cardContent = (
-    <div
-      className={`shrink-0 w-[280px] sm:w-64 md:w-72 rounded-2xl overflow-hidden group shadow-sm hover:shadow-md transition-all duration-300 snap-start ${product.isMock ? 'cursor-default opacity-70' : 'cursor-pointer'}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div className="relative aspect-3/4 bg-gray-50">
-        {/* Front Image */}
-        <Image
-          src={product.image}
-          alt={product.name}
-          fill
-          className={`object-cover transition-opacity duration-300 ${
-            isHovered ? 'opacity-0' : 'opacity-100'
-          }`}
-          sizes="(max-width: 640px) 280px, (max-width: 768px) 256px, 288px"
-        />
-        {/* Back Image (shown on hover) */}
-        {product.backImage && (
-          <Image
-            src={product.backImage}
-            alt={`${product.name} - back view`}
-            fill
-            className={`object-cover transition-opacity duration-300 ${
-              isHovered ? 'opacity-100' : 'opacity-0'
-            }`}
-            sizes="(max-width: 640px) 280px, (max-width: 768px) 256px, 288px"
-          />
-        )}
-      </div>
-      <div className="p-4 bg-white">
-        <h3 className="font-medium text-gray-900 truncate text-sm sm:text-base">{product.name}</h3>
-        <p className="text-xs sm:text-sm text-gray-600 mt-1">
-          {typeof product.price === 'string'
-            ? product.price
-            : `₹${product.price.toLocaleString('en-IN')}`}
-        </p>
-      </div>
-    </div>
-  );
-
-  // Wrap in Link only if not a mock item
-  if (product.isMock) {
-    return cardContent;
-  }
-
-  return <Link href={`/product/${product.id}`}>{cardContent}</Link>;
-};
+/**
+ * A homepage product as the card wants it.
+ *
+ * The one thing worth translating is `price`. The placeholders above carry the owner's
+ * sentences in that field — it has held prose in this section since before the card printed
+ * money at all — so a value that is not a usable number becomes the card's `note` instead of
+ * going anywhere near the price formatter. A garment out of the database arrives with a real
+ * number and gets a real price line.
+ */
+function toCard(
+  product: HomepageProduct & { sale?: boolean; salePrice?: number | null }
+): ShowcaseProduct {
+  const numeric = typeof product.price === 'string' ? Number(product.price) : product.price;
+  const priced = Number.isFinite(numeric) && numeric > 0;
+  const prose = !priced && typeof product.price === 'string' ? product.price : undefined;
+  return { ...product, price: priced ? numeric : undefined, note: prose };
+}
 
 /**
- * One collection in the strip: its photograph, its name, and the click into it.
+ * One collection in the grid: its photograph, its name, and the click into it.
  *
- * The tile is the category strip's language at card scale — a picture, a name centred under it,
- * nothing else competing for the click — rather than the product card's, because this is a
- * grouping and not a garment: there is no price to show and no second photograph to reveal on
- * hover. It keeps the product strip's card geometry (the same widths and the same 3:4 crop) so
- * the section's shape on the page does not change when it flips between the two.
+ * It keeps `ShowcaseCard`'s geometry — the same 3:4 crop, the same white meta block, the same
+ * serif name — so the band does not change shape when it flips between the two. What it does
+ * not keep is the price, the heart and the bag, because a collection is a grouping and not a
+ * garment: there is nothing to price, nothing to save and nobody to enquire to about eleven
+ * dresses at once. That also keeps it a single plain `Link`, with none of the nested-anchor
+ * problem the card has to work around.
  *
  * A collection with no photograph gets an empty frame, not a borrowed one. The portal says what
  * it is for, and an obviously unfinished tile is better than one dressed in someone else's
@@ -149,9 +142,9 @@ const ProductCard = ({ product }: { product: HomepageProduct }) => {
 const CollectionTile = ({ collection }: { collection: Collection }) => (
   <Link
     href={`/collections/${collection.slug}`}
-    className="shrink-0 w-[280px] sm:w-64 md:w-72 snap-start rounded-lg text-center transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gray-900"
+    className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white text-center shadow-[0_10px_30px_-24px_rgba(20,18,16,0.55)] transition-shadow duration-300 hover:shadow-[0_18px_40px_-24px_rgba(20,18,16,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)] motion-reduce:transition-none"
   >
-    <div className="relative aspect-3/4 overflow-hidden rounded-2xl bg-gray-100">
+    <div className="relative aspect-3/4 overflow-hidden bg-[var(--paper-deep)]">
       {collection.image ? (
         <Image
           src={collection.image}
@@ -162,21 +155,17 @@ const CollectionTile = ({ collection }: { collection: Collection }) => (
         />
       ) : null}
     </div>
-    <h3 className="mt-3 font-serif text-lg text-gray-900 sm:text-xl">{collection.name}</h3>
-    {collection.blurb ? (
-      <p className="mt-1 line-clamp-2 text-xs text-gray-600 sm:text-sm">{collection.blurb}</p>
-    ) : null}
-  </Link>
-);
-
-const SkeletonCard = () => (
-  <div className="shrink-0 w-[280px] sm:w-64 md:w-72 rounded-2xl overflow-hidden shadow-sm snap-start">
-    <div className="relative aspect-3/4 bg-gray-200 animate-pulse" />
-    <div className="p-4 bg-white space-y-2">
-      <div className="h-5 bg-gray-200 rounded animate-pulse w-3/4" />
-      <div className="h-4 bg-gray-200 rounded animate-pulse w-1/2" />
+    <div className="flex flex-1 flex-col px-4 pt-4 pb-4 sm:px-5">
+      <h3 className="font-serif text-base leading-snug text-[var(--ink)] sm:text-lg">
+        {collection.name}
+      </h3>
+      {collection.blurb ? (
+        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[var(--ink-soft)]">
+          {collection.blurb}
+        </p>
+      ) : null}
     </div>
-  </div>
+  </Link>
 );
 
 const Explore = () => {
@@ -238,42 +227,97 @@ const Explore = () => {
   // — the garments that stand in for them.
   const waiting = !ready || (!showCollections && isLoading);
 
+  /*
+   * Three garments, not the four the fetch assembles.
+   *
+   * The mock-up's row is three cards wide and the grid is three columns at the desktop width,
+   * so a fourth would drop to a second row and sit there alone under two empty tracks. The
+   * fetch is left at four on purpose: it is also what tops the list up from the placeholders,
+   * and the fourth is the spare that covers a garment being unpublished between deploys.
+   *
+   * Collections are *not* sliced. However many the owner has curated, hiding one would hide a
+   * page of the shop; they wrap into further rows of the same grid, which reads as intended
+   * because they are tiles rather than a row of three.
+   */
+  const cards = products.slice(0, 3).map(toCard);
+
   return (
-    <section className="bg-white py-14 md:py-20">
-      <div className="flex flex-col md:flex-row md:px-8 xl:px-20 relative py-10 md:pt-16">
-        {/* Left Section (Heading) */}
-        <aside className="w-full md:w-1/3 px-6 md:px-8 xl:px-12 mb-8 md:mb-0">
-          <h2 className="font-serif font-normal text-4xl sm:text-5xl xl:text-6xl text-gray-900 mb-8 md:mb-10">
-            Explore Our Collection
-          </h2>
+    <section className={cn(SECTION, BAND, 'relative overflow-hidden')}>
+      <Botanicals />
+      {/* The pale swoosh in the mock-up's bottom-left corner. A flat ivory shape rather than a
+          gradient or a wash of gold: the palette in `app/globals.css` has no gradients and
+          keeps gold to hairlines and small marks. Hidden below `sm` along with the foliage,
+          where at 390px it crowds the text instead of framing it. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-24 hidden h-80 w-96 rounded-[50%] bg-[var(--paper-deep)] opacity-60 sm:block"
+      />
 
-          <p className="text-gray-700 text-sm sm:text-base leading-relaxed">
-            Discover our exquisite range of sarees, lehengas, and Indo-western pieces — designed for
-            timeless elegance and contemporary style.
-          </p>
+      <div className={cn(CONTAINER, 'relative')}>
+        {/*
+         * The mock-up's two columns arrive at `lg`, not at `md`.
+         *
+         * Measured at 768px: a third of the container is 227px, and the display line is 48px
+         * Cormorant there, so "Explore Our" alone does not fit — the heading wrapped mid-phrase
+         * and the mock-up's two fixed lines became four. Below `lg` the masthead takes the full
+         * width and the cards sit under it three across, which is the same reading order.
+         */}
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
+          {/*
+           * The masthead, built here rather than with `SectionMasthead`.
+           *
+           * This mock-up aligns it left, sets the *whole* heading in the maroon instead of a
+           * second accent half, and breaks it over two fixed lines. None of that is something
+           * that component expresses, and widening its API for the one section that differs
+           * would make it the thing it was written to prevent. `EYEBROW` is still shared,
+           * which is the piece that would otherwise drift.
+           */}
+          <div className="w-full lg:w-1/3 lg:shrink-0">
+            <p className={cn(EYEBROW, 'flex items-center gap-4')}>
+              Curated Edits
+              <span aria-hidden="true" className="h-px max-w-24 flex-1 bg-[var(--gold)]/40" />
+            </p>
 
-          <div className="mt-6 sm:mt-8">
-            <Link href="/products">
-              <Button
-                variant="outline"
-                className="rounded-full px-6 sm:px-8 py-2.5 sm:py-2 text-sm sm:text-base font-medium hover:bg-gray-900 hover:text-white transition-colors min-h-[44px]"
+            <h2 className={cn(HEADING, 'mt-4 text-[var(--wine)]')}>
+              Explore Our
+              <br />
+              Collection
+            </h2>
+
+            <p className={cn(SUBHEADING, 'mt-5')}>
+              Discover our exquisite range of sarees, lehengas, and Indo-western pieces — designed
+              for timeless elegance and contemporary style.
+            </p>
+
+            <div className="mt-8">
+              {/* `min-h-11` is the 44px tap target the old outline button kept, and the pill
+                  must not lose it on the way to being filled. */}
+              <Link
+                href="/products"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wine)] px-7 text-sm font-medium text-white transition-colors duration-200 hover:bg-[var(--wine-deep)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)] motion-reduce:transition-none sm:text-base"
               >
                 View All
-              </Button>
-            </Link>
+                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-        </aside>
 
-        {/* Right Section */}
-        <div className="flex-1 overflow-x-hidden px-6 md:px-4 xl:px-8 xl:pr-12">
-          <div className="flex gap-4 sm:gap-6 pb-4 snap-x snap-mandatory overflow-x-auto max-w-5xl mx-auto scrollbar-hide">
-            {waiting
-              ? [1, 2, 3, 4].map(i => <SkeletonCard key={i} />)
-              : showCollections
-                ? curated.map(collection => (
-                    <CollectionTile key={collection.id} collection={collection} />
-                  ))
-                : products.map(p => <ProductCard key={p.id} product={p} />)}
+          {/*
+           * `min-w-0` on the flex child. A flex item defaults to `min-width: auto`, which is
+           * its content's intrinsic width — the mistake that once pushed this page 69px wider
+           * than the viewport. The grid inside cannot shrink the column below a card's natural
+           * width without it.
+           */}
+          <div className="min-w-0 flex-1">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:gap-6">
+              {waiting
+                ? [1, 2, 3].map(i => <ShowcaseCardSkeleton key={i} />)
+                : showCollections
+                  ? curated.map(collection => (
+                      <CollectionTile key={collection.id} collection={collection} />
+                    ))
+                  : cards.map(p => <ShowcaseCard key={p.id} product={p} />)}
+            </div>
           </div>
         </div>
       </div>

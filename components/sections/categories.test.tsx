@@ -1,10 +1,18 @@
 /**
  * The category band.
  *
- * Most of what changed here is spacing, which jsdom cannot measure. What it *can* hold are the
- * two things the band must not lose while the spacing is being argued about: the `sizes` hint
- * that stops a 144px circle requesting a 3840px render, and the fact that a tile links by its
- * display name, which is the filter value `/products` reads.
+ * Most of what the restyle changed is shape and spacing — an arch instead of a circle, a grid
+ * instead of a scroll rail, a pill straddling the tile's lower edge — and jsdom measures none
+ * of it. What it *can* hold are the four things the band must not lose while the look is being
+ * argued about:
+ *
+ *  - a tile links by its display name, because that name IS the `/products?categories=` filter
+ *    value; a slug invented here would link to a filter that matches nothing, silently;
+ *  - the stored list drives it, and tiles the owner has hidden do not render;
+ *  - all six hidden draws no section at all, rather than a masthead over an empty grid;
+ *  - the `sizes` hint matches the slot the tiles actually occupy. This is the regression most
+ *    worth pinning: the hint was written for a 144px circle and survived the tiles growing to
+ *    ~300px, which costs nobody a test failure and everybody a blurry upscale.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -39,12 +47,26 @@ describe('Categories', () => {
     }
   });
 
-  it('tells next/image how small the circles really are', () => {
+  it('keeps the arrow out of the link name, so the name stays the filter value', () => {
+    render(<Categories />);
+    // The pill draws a "→" beside the name. Were it text rather than an `aria-hidden` icon,
+    // every link would announce as "Sarees →" and the query above would stop matching.
+    const link = screen.getByRole('link', { name: 'Sarees' });
+    expect(link).toHaveAccessibleName('Sarees');
+  });
+
+  it('tells next/image how wide the arch tiles really are', () => {
     const { container } = render(<Categories />);
     const images = Array.from(container.querySelectorAll('img'));
     expect(images).toHaveLength(DEFAULT_CATEGORY_TILES.length);
     for (const image of images) {
-      expect(image.getAttribute('sizes')).toBe('(max-width: 640px) 88px, 144px');
+      // 2-up below sm, 3-up to lg, 4-up to xl, then six 186px tiles in a capped container.
+      expect(image.getAttribute('sizes')).toBe(
+        '(max-width: 639px) 48vw, (max-width: 1023px) 31vw, (max-width: 1279px) 23vw, 190px'
+      );
+      // The photograph is decoration for the name in the pill beneath it; a filled `alt` made
+      // the link announce as "Sarees Sarees".
+      expect(image).toHaveAttribute('alt', '');
     }
   });
 
@@ -65,5 +87,23 @@ describe('Categories', () => {
       expect(screen.queryByRole('link', { name: 'Western' })).not.toBeInTheDocument()
     );
     expect(screen.getByRole('link', { name: 'Sarees' })).toBeInTheDocument();
+  });
+
+  it('draws no section at all when every tile is hidden', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        answer({
+          categories: DEFAULT_CATEGORY_TILES.map(tile => ({ ...tile, visible: false })),
+        })
+      )
+    );
+    const { container } = render(<Categories />);
+    // A masthead reading "Shop by Category" above nothing is worse than no band, so the
+    // component returns null rather than an empty grid.
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: /Shop by Category/i })).not.toBeInTheDocument()
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });

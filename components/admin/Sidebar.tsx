@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   Boxes,
+  CalendarDays,
   Images,
   Layers,
   LayoutDashboard,
@@ -37,7 +38,7 @@ export interface NavItem {
 }
 
 /**
- * The portal's fifteen screens, in the order an admin works through them.
+ * The portal's sixteen screens, in the order an admin works through them.
  *
  * WHY THE LIST IS FLAT. It used to be three labelled groups (Shop / Site / nothing). The
  * reference admin the owner asked this portal to follow lists sixteen screens flat, with
@@ -60,6 +61,7 @@ export const NAV: NavItem[] = [
   { label: 'Coupons', href: '/dashboard/coupons', icon: TicketPercent },
   { label: 'Enquiries', href: '/dashboard/enquiries', icon: Mail },
   { label: 'Media', href: '/dashboard/media', icon: Images },
+  { label: 'Events', href: '/dashboard/events', icon: CalendarDays },
   { label: 'Testimonials', href: '/dashboard/testimonials', icon: Quote },
   { label: 'Content', href: '/dashboard/content', icon: Type },
   { label: 'Homepage', href: '/dashboard/homepage', icon: LayoutTemplate },
@@ -125,7 +127,7 @@ function useUnreadEnquiries(pathname: string | null): number {
 }
 
 /**
- * The portal's sidebar: the brand lockup, then the fifteen screens.
+ * The portal's sidebar: the brand lockup, then the sixteen screens.
  *
  * It is one element at every width rather than a sidebar plus a separate mobile menu, so there
  * is one nav in the accessibility tree and one active state to keep right. Below `lg` it is

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -323,13 +323,35 @@ const NavBar = () => {
           </div>
         </div>
 
-        {/* Mobile bar: logo centred, menu button right, as before. */}
+        {/*
+          Mobile bar.
+
+          The mock-ups put the hamburger on the LEFT and the controls on the right, with the
+          wordmark centred between them — which is also the only arrangement that balances,
+          because a centred logo with everything on one side leans. The menu button moved
+          across for that reason, and `order` is not used: the DOM order is the reading order,
+          and a keyboard user should reach the menu first, as the leftmost control.
+
+          The search field is not here. Expanded it is 44px of input plus two buttons, and at
+          390px there is no room for that beside a centred wordmark — tapping the magnifier
+          would have to collapse the logo. The drawer carries search instead, where it has the
+          full width, and this bar keeps the magnifier as the way in.
+        */}
         <div
           className={cn(
             'flex items-center justify-between transition-[height] duration-300 lg:hidden',
             isScrolled ? 'h-[72px]' : 'h-24'
           )}
         >
+          <button
+            aria-label="Open menu"
+            aria-expanded={isMobileMenuOpen}
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg p-3 transition hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:outline-none"
+            onClick={() => setIsMobileMenuOpen(true)}
+          >
+            <Menu size={24} />
+          </button>
+
           <div className="absolute left-1/2 -translate-x-1/2">
             <Link href="/" className="block">
               <Image
@@ -346,14 +368,16 @@ const NavBar = () => {
             </Link>
           </div>
 
-          <button
-            aria-label="Open menu"
-            aria-expanded={isMobileMenuOpen}
-            className="ml-auto flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg p-3 transition hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:outline-none"
-            onClick={() => setIsMobileMenuOpen(true)}
-          >
-            <Menu size={24} />
-          </button>
+          <div className="flex items-center">
+            <Link
+              href="/products"
+              aria-label="Search the catalogue"
+              className="flex min-h-[48px] min-w-[44px] items-center justify-center rounded-lg transition hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:outline-none"
+            >
+              <Search size={20} strokeWidth={1.6} aria-hidden="true" />
+            </Link>
+            <WishlistIndicator />
+          </div>
         </div>
       </div>
 

@@ -1,18 +1,43 @@
 'use client';
 
-import Image from 'next/image';
-import Link from 'next/link';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { HomepageProduct } from '@/lib/common/product-interfaces';
-import { resolvePrice, type ResolvedPrice } from '@/lib/utils/price';
+import {
+  BAND,
+  Botanicals,
+  CAROUSEL_ARROW,
+  carouselDash,
+  CONTAINER,
+  SECTION,
+  SectionMasthead,
+} from '@/components/sections/section-shell';
+import {
+  ShowcaseCard,
+  ShowcaseCardSkeleton,
+  showcaseCardPrice,
+} from '@/components/features/products/showcase-card';
+import { cn } from '@/lib/utils';
+
+/**
+ * "Shop By Style" — a rail of garments under a centred display line.
+ *
+ * The mock-up is four cards in a row on the ivory band, botanicals in the top corners, no
+ * eyebrow and no lotus rule, with circular prev/next arrows outside the row at its vertical
+ * centre and a row of dashes beneath. The cards are `ShowcaseCard`, shared with "Explore Our
+ * Collection", because the owner drew the same card in both mock-ups.
+ *
+ * The arrows and the dashes describe *this* rail, so both are measured rather than assumed:
+ * how many cards fit is a breakpoint question and how many exist is a database question. See
+ * `measure` below.
+ */
 
 /**
  * A garment in this strip.
  *
  * `price` is narrowed to `number` (the base allows `number | string`, because other sections
- * put prose in that field) and `sale`/`salePrice` are carried through, because the strip now
- * prints a price and `resolvePrice` needs all three to decide whether a sale is real.
+ * put prose in that field) and `sale`/`salePrice` are carried through, because the strip
+ * prints a price and `showcaseCardPrice` needs all three to decide whether a sale is real.
  */
 interface StyleProduct extends HomepageProduct {
   price: number;
@@ -67,149 +92,47 @@ const mockStyleProducts: StyleProduct[] = [
 ];
 
 /**
- * What to print under a garment's name, or nothing.
- *
- * Nothing is a real answer here, and it is why this is a function rather than a call to
- * `resolvePrice` in the markup. The four placeholders above carry `price: 0` — they are the
- * tier this section falls back to when the database has fewer than four garments to show, and
- * they have never had prices. Running them through the formatter would print "₹0" under a
- * couture lehenga, which is worse than printing nothing: a visitor reads it as the price. So a
- * placeholder, or any garment whose price did not arrive as a usable positive number, shows no
- * price line at all; only a real garment with a real price gets one.
- *
- * Everything past that gate goes through `resolvePrice`, the one formatter — including the
- * judgement about whether a flagged sale is genuine (a sale price of 0, or above the regular
- * price, is not).
+ * The price rule this section was fixed for now lives on the card that prints it, because
+ * "Explore Our Collection" needs the same gate. Re-exported under the name it is tested and
+ * imported by, rather than wrapped: a second function that only forwards is a second place
+ * for the rule to drift to.
  */
-export function styleCardPrice(
-  product: Pick<StyleProduct, 'price' | 'sale' | 'salePrice' | 'isMock'>
-): ResolvedPrice | null {
-  if (product.isMock) return null;
-  if (!Number.isFinite(product.price) || product.price <= 0) return null;
-  return resolvePrice(product);
-}
+export { showcaseCardPrice as styleCardPrice };
 
-const StyleCard = ({ product }: { product: StyleProduct }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const price = styleCardPrice(product);
-
-  /*
-   * `flex h-full flex-col` on the root, `flex-1` on the meta block below it.
-   *
-   * The row stretches its items, so every card is handed the height of the tallest one; what
-   * used to happen is that each card then sized itself by its own content and the row's bottom
-   * edge came out ragged. That was survivable while the only variable was whether a garment's
-   * name wrapped to two lines. With a price under the name — and a second line of it whenever
-   * a garment is on sale — the difference is up to two lines, which is obvious. The card now
-   * fills the track and the meta block absorbs the slack.
-   *
-   * The root is the `Link` itself (or a plain `div` for a placeholder, which must not be
-   * clickable) rather than a `div` inside a `Link`: an intermediate element with `height:
-   * auto` is exactly what stops `h-full` from resolving to anything.
-   */
-  const rootClass = `relative flex h-full shrink-0 w-64 sm:w-72 xl:w-96 flex-col group rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gray-900 ${
-    product.isMock ? 'cursor-default opacity-70' : 'cursor-pointer'
-  }`;
-
-  const body = (
-    <>
-      <div className="relative h-96 shrink-0 overflow-hidden rounded-2xl bg-gray-100 xl:h-146">
-        {/* Front Image */}
-        <Image
-          src={product.frontImage || product.image}
-          alt={product.name}
-          fill
-          className={`object-cover object-center transition-opacity duration-300 ${
-            isHovered ? 'opacity-0' : 'opacity-100'
-          }`}
-          sizes="(max-width: 640px) 256px, (max-width: 768px) 288px, 384px"
-        />
-        {/* Back Image (shown on hover) */}
-        {product.backImage && (
-          <Image
-            src={product.backImage}
-            alt={`${product.name} - back view`}
-            fill
-            className={`object-cover object-center transition-opacity duration-300 ${
-              isHovered ? 'opacity-100' : 'opacity-0'
-            }`}
-            sizes="(max-width: 640px) 256px, (max-width: 768px) 288px, 384px"
-          />
-        )}
-      </div>
-
-      {/* Name and price, centre-aligned as the strip has always been. */}
-      <div className="flex flex-1 flex-col px-2 pt-4">
-        <h3 className="text-center text-sm leading-snug font-medium text-gray-900 sm:text-base xl:text-lg">
-          {product.name}
-        </h3>
-
-        {price && (
-          <p className="mt-2 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1">
-            <span className="text-sm font-semibold text-gray-900 sm:text-base">
-              {price.display}
-            </span>
-            {/*
-             * The struck-through original is only ever rendered when `resolvePrice` has said
-             * the sale is genuine, so this never shows two identical numbers with one crossed
-             * out. `aria-label` because a line-through is a visual convention a screen reader
-             * does not announce, and "₹10,000" read out beside "₹6,000" is misleading.
-             */}
-            {price.compareAt && (
-              <span
-                aria-label={`Was ${price.compareAt}`}
-                className="text-xs text-gray-500 line-through sm:text-sm"
-              >
-                {price.compareAt}
-              </span>
-            )}
-          </p>
-        )}
-      </div>
-    </>
-  );
-
-  // A placeholder is not a product and has nowhere to link to.
-  if (product.isMock) {
-    return (
-      <div
-        className={rootClass}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        {body}
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      href={`/product/${product.id}`}
-      className={rootClass}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {body}
-    </Link>
-  );
-};
-
-const SkeletonCard = () => (
-  <div className="relative flex h-full shrink-0 w-64 flex-col sm:w-72 xl:w-96">
-    <div className="h-96 shrink-0 animate-pulse overflow-hidden rounded-2xl bg-gray-200 xl:h-146" />
-    <div className="flex flex-1 flex-col items-center px-2 pt-4">
-      <div className="h-5 w-3/4 animate-pulse rounded bg-gray-200" />
-      {/* The price line is part of the skeleton too, or the strip jumps when the real cards
-          land and each one grows a second line. */}
-      <div className="mt-2 h-4 w-1/3 animate-pulse rounded bg-gray-200" />
-    </div>
-  </div>
-);
+/**
+ * One card's track in the rail: four up from `lg`, which is the row the mock-up draws, then
+ * three, two, and on a phone one card and a peek of the next.
+ *
+ * From `sm` up it is a share of the rail minus its gaps rather than a fixed pixel width, so
+ * the row ends flush with the container instead of leaving a sliver of a fifth card at some
+ * viewports and a band of empty ivory at others. The subtracted amounts are the gaps between
+ * the *visible* cards: one `gap-6` at `sm`, two at `md`, three at `lg`.
+ *
+ * WHY A PHONE GETS ONE CARD AND NOT TWO. Measured at 375px: the container leaves 343px and the
+ * two arrows flanking the rail take 96px of it, so a true two-up card is 116px wide — a
+ * thumbnail of a couture lehenga with a name under it in four lines. 78% of the rail is 193px
+ * and the sliver of the next card is the swipe affordance. The arrows stay rather than being
+ * hidden on narrow screens, because the rail would otherwise have no keyboard-reachable
+ * control at all.
+ *
+ * THE TRACK IS A WRAPPER AND THE CARD GOES INSIDE IT, measured rather than assumed: with the
+ * card itself as the flex item its own `h-full` *defeated* `items-stretch` — a flex item is
+ * only stretched when its cross size is `auto`, and `height: 100%` against a content-sized row
+ * resolves to auto, i.e. to the card's own content. The row came back ragged by 25px, one line
+ * of a garment's name, which is the exact bug this card was shaped to prevent. The wrapper is
+ * the flex item, so it is stretched to the row height, and the card's `h-full` has a definite
+ * height to resolve against. The grid in `explore.tsx` needs no wrapper: a grid area is
+ * definite once the row is sized.
+ */
+const TRACK =
+  'w-[78%] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] md:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]';
 
 export default function ShopByStyle() {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const [products, setProducts] = useState<StyleProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [pages, setPages] = useState(1);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -253,67 +176,109 @@ export default function ShopByStyle() {
     fetchData();
   }, []);
 
-  const scroll = (direction: 'left' | 'right') => {
-    if (scrollContainerRef.current) {
-      const scrollAmount = direction === 'left' ? -400 : 400;
-      scrollContainerRef.current.scrollBy({
-        left: scrollAmount,
-        behavior: 'smooth',
-      });
-    }
+  /*
+   * How many pages the rail has, and which one is showing.
+   *
+   * Both come off the element rather than out of `products.length`, because the count depends
+   * on the breakpoint as much as on the catalogue: four garments are four pages on a phone and
+   * one on a desktop. A page is a rail-width of scrolling, which is also exactly what an arrow
+   * moves — if the step were the old fixed 400px the dashes and the arrows would disagree
+   * about where you are.
+   *
+   * The two-pixel tolerance is for subpixel rounding on the track widths: a `calc` share of
+   * the rail can land a fraction of a pixel over, and that is not a second page.
+   */
+  const measure = useCallback(() => {
+    const el = railRef.current;
+    if (!el) return;
+    const width = el.clientWidth;
+    if (width === 0) return;
+    const count = el.scrollWidth - width <= 2 ? 1 : Math.ceil(el.scrollWidth / width);
+    setPages(count);
+    setPage(Math.min(count - 1, Math.round(el.scrollLeft / width)));
+  }, []);
+
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure, products.length, isLoading]);
+
+  const scrollByPage = (direction: -1 | 1) => {
+    const el = railRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth, behavior: 'smooth' });
   };
 
   return (
-    <section className="bg-white py-14 md:py-20">
-      <div className="w-full">
-        {/* Section Header */}
-        <div className="mb-8 xl:mb-12 px-4">
-          <h2 className="font-serif font-normal text-4xl sm:text-5xl xl:text-6xl text-gray-900 text-center">
-            Shop By Style
-          </h2>
-        </div>
+    <section className={cn(SECTION, BAND, 'relative overflow-hidden')}>
+      <Botanicals />
 
-        {/* Scroll Container with Navigation Buttons */}
-        <div className="relative w-full min-w-0">
-          {/* Left Scroll Button */}
+      <div className={cn(CONTAINER, 'relative')}>
+        {/* No eyebrow and no lotus rule in this mock-up — just the display line, centred. */}
+        <SectionMasthead title="Shop By Style" rule={false} />
+
+        {/* The arrows sit outside the rail at its vertical centre, as drawn, which is what
+            `items-center` on this row buys. They are `disabled` at the ends rather than
+            hidden: a control that vanishes shifts the row under the cursor that just used it. */}
+        <div className="mt-8 flex items-center gap-2 sm:gap-4 md:mt-10">
           <button
-            onClick={() => scroll('left')}
-            className="absolute left-2 sm:left-4 xl:left-8 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 sm:p-3 transition-all hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
-            aria-label="Scroll left"
+            type="button"
+            onClick={() => scrollByPage(-1)}
+            disabled={page === 0}
+            aria-label="Previous garments"
+            className={CAROUSEL_ARROW}
           >
-            <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 text-gray-800" aria-hidden="true" />
+            <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
 
-          {/* Right Scroll Button */}
-          <button
-            onClick={() => scroll('right')}
-            className="absolute right-2 sm:right-4 xl:right-8 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg rounded-full p-2 sm:p-3 transition-all hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
-            aria-label="Scroll right"
+          {/*
+           * `min-w-0` is load-bearing. A flex item's default `min-width: auto` is its content's
+           * intrinsic width, so without it the rail refuses to be narrower than all of its
+           * cards laid end to end and pushes the page sideways instead of scrolling — the
+           * 69px-wide-page bug this repo has already had once.
+           */}
+          <div
+            ref={railRef}
+            onScroll={measure}
+            className="min-w-0 flex-1 snap-x snap-mandatory overflow-x-auto scrollbar-hide"
           >
-            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 text-gray-800" aria-hidden="true" />
-          </button>
-
-          {/* Horizontal Scrolling Container */}
-          <div ref={scrollContainerRef} className="overflow-x-auto scrollbar-hide">
-            {isLoading ? (
-              <div className="flex items-stretch gap-4 sm:gap-6 xl:gap-8 pb-4 px-6 sm:px-8 xl:px-20 snap-x snap-mandatory w-fit mx-auto">
-                {[1, 2, 3, 4].map(i => (
-                  <div key={i} className="snap-center">
-                    <SkeletonCard />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex items-stretch gap-4 sm:gap-6 xl:gap-8 pb-4 px-6 sm:px-8 xl:px-20 snap-x snap-mandatory w-fit mx-auto">
-                {products.map(product => (
-                  <div key={product.id} className="snap-center">
-                    <StyleCard product={product} />
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="flex items-stretch gap-4 pb-2 sm:gap-6">
+              {isLoading
+                ? [1, 2, 3, 4].map(i => (
+                    <div key={i} className={TRACK}>
+                      <ShowcaseCardSkeleton />
+                    </div>
+                  ))
+                : products.map(product => (
+                    <div key={product.id} className={TRACK}>
+                      <ShowcaseCard product={product} />
+                    </div>
+                  ))}
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => scrollByPage(1)}
+            disabled={page >= pages - 1}
+            aria-label="More garments"
+            className={CAROUSEL_ARROW}
+          >
+            <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
+
+        {/* The dashes are the rail's progress, not a control — the arrows are the control, and
+            the rail itself scrolls — so they are `aria-hidden` rather than unlabelled buttons.
+            They only appear when there is more than one page to be at. */}
+        {pages > 1 ? (
+          <div aria-hidden="true" className="mt-6 flex items-center justify-center gap-2">
+            {Array.from({ length: pages }, (_, i) => (
+              <span key={i} className={carouselDash(i === page)} />
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );

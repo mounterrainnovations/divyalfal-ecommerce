@@ -2,12 +2,51 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { useShowcase } from '@/lib/hooks/useShowcase';
-import { CONTAINER, HEADING, HEADING_GAP, SECTION, SIZES } from '@/components/sections/section-shell';
+import {
+  BAND,
+  Botanicals,
+  CONTAINER,
+  HEADING_GAP,
+  SECTION,
+  SectionMasthead,
+} from '@/components/sections/section-shell';
 import { cn } from '@/lib/utils';
 
 /**
- * The category strip.
+ * The `sizes` hint for an arch tile.
+ *
+ * This is the one number in the file that has to be *derived* rather than chosen, so the
+ * arithmetic is written down. The slot is `CONTAINER` — `min(viewport, 1280px)` less its own
+ * horizontal padding (16px below `sm`, 24px to `lg`, 32px above) — divided by the column count
+ * at that breakpoint, less the column gaps. Worst case per range, rounded up:
+ *
+ *   | viewport     | cols | pad | gap |  widest slot        | hint   |
+ *   | < 640        |   2  |  16 |  12 | (639-44)/2  = 298px | 48vw   |
+ *   | 640 – 1023   |   3  |  24 |  16 | (1023-80)/3 = 315px | 31vw   |
+ *   | 1024 – 1279  |   4  |  32 |  20 | (1279-124)/4= 289px | 23vw   |
+ *   | >= 1280      |   6  |  32 |  20 | (1216-100)/6= 186px | 190px  |
+ *
+ * The last row is a fixed pixel value and not a `vw` because the container stops growing at
+ * `max-w-7xl`: past 1280px the tile is 186px on a 1440px monitor and 186px on a 5K one, and a
+ * `vw` hint would keep inflating the request for a slot that no longer changes.
+ *
+ * The breakpoints are 639/1023/1279 rather than 640/1024/1280 because `sizes` media queries are
+ * `max-width` (inclusive) while Tailwind's are `min-width`; naming the breakpoint itself would
+ * hand the smaller layout's hint to the first pixel of the larger one.
+ *
+ * WHY NOT `SIZES.avatar`. That constant describes a 144px circle, which is what this section
+ * used to draw. These tiles are up to 315px wide, so `avatar` would now under-request and the
+ * arch would render a 144px-wide photograph upscaled across 315px. `SIZES` is shared furniture
+ * and the other sections' slots are not this shape, so the hint lives here with its workings
+ * rather than becoming a fifth entry nobody else can use.
+ */
+const TILE_SIZES =
+  '(max-width: 639px) 48vw, (max-width: 1023px) 31vw, (max-width: 1279px) 23vw, 190px';
+
+/**
+ * The category band.
  *
  * The six tiles used to be `CATEGORY_CONFIG`, a constant. They now come from `useShowcase`,
  * which starts from that same constant and swaps in whatever the owner has saved in the portal
@@ -15,27 +54,27 @@ import { cn } from '@/lib/utils';
  * emptied, by the database. Tiles the owner has hidden are filtered out here rather than in the
  * hook, because the Categories screen in the portal needs the hidden ones too.
  *
- * ## Why the padding is asymmetric, and why there are hairlines
+ * ## The ground, and why it is no longer `bg-gray-50`
  *
- * This band was reported as dead white space, and measuring it said why. It had the three
- * `section-shell` strings (`SECTION`, `CONTAINER`, `HEADING`) copied out as literals rather
- * than imported, so nothing connected it to the shared rhythm, and two things compounded:
+ * This band was reported as dead white space, and measuring it said why: `bg-gray-50` is
+ * #f9fafb, and against a white page that is not a band, it is white. So 160px of vertical
+ * padding had no visible container and read as the page having stopped. The fix at the time was
+ * a hairline top and bottom, to give the tint edges.
  *
- * 1. The hero immediately above is `h-screen` with its image inset by its own `p-6 sm:p-8
- *    md:p-12`, so the hero's box ends 48px of white below the bottom edge of the picture. A
- *    full `SECTION` on top of that measured 128px of unbroken white at 1440px between the
- *    photograph and the word "Shop" — the largest gap anywhere on the homepage.
- * 2. `bg-gray-50` is #f9fafb. Against a white page it is not a band; it is white. So the
- *    160px of vertical padding had no visible container and read as the page having stopped.
+ * The owner's mock-up answers it properly instead. `BAND` is the warm ivory #FDF8F3, which does
+ * read as a ground at a glance, and `Botanicals` puts the gold corner foliage behind it — so the
+ * band is now framed by its own artwork and the borrowed hairlines are gone with the tint that
+ * needed them. The section is `relative` because `Botanicals` is `absolute inset-0`, and the
+ * content sits in a second `relative` so it stacks above the leaves.
  *
- * Hence: a hairline top and bottom so the tint has edges — the air is now inside something —
- * and, for a while, half a `SECTION` on top because the hero supplied the other half in
- * padding.
+ * ## Why the top padding is a full `SECTION`
  *
- * THAT HALF IS BACK TO A FULL `SECTION` NOW, and the reason is worth keeping. The hero was
- * rebuilt full-bleed to the owner's mock-up, which meant its `p-6 sm:p-8 md:p-12` went away.
- * That padding was this band's top half. Left alone, the seam would have closed from 89px to
- * 28px and the tint would have looked stuck to the photograph. The two files have to move
+ * A full `SECTION` here was briefly half a one, and the reason is worth keeping. The hero
+ * immediately above used to be `h-screen` with its image inset by its own `p-6 sm:p-8 md:p-12`,
+ * so the hero's box ended 48px of white below the bottom edge of the picture and this band only
+ * had to supply the other half of the seam. The hero was then rebuilt full-bleed to the
+ * owner's mock-up and that padding went away. Left alone, the seam would have closed from 89px
+ * to 28px and the ivory would have looked stuck to the photograph. The two files have to move
  * together: a hero with padding wants `pt-7 md:pt-10` here, a hero without it wants `SECTION`.
  */
 const Categories = () => {
@@ -47,63 +86,107 @@ const Categories = () => {
   if (categories.length === 0) return null;
 
   return (
-    <section className={cn(SECTION, "border-y border-gray-200 bg-gray-50")}>
-      <div className={CONTAINER}>
-        <h2 className={cn(HEADING, 'text-center', HEADING_GAP)}>Shop by Category</h2>
+    <section className={cn('relative', BAND, SECTION)}>
+      <Botanicals />
+
+      <div className={cn(CONTAINER, 'relative')}>
+        {/* The eyebrow is passed in sentence case on purpose: `SectionMasthead` upper-cases it
+            in CSS, so the stored string stays readable and a screen reader is not handed
+            six shouted capitals. */}
+        <SectionMasthead
+          eyebrow="Explore our collections"
+          title="Shop by Category"
+          className={HEADING_GAP}
+        />
 
         {/*
-         * The scroller is the element with `overflow-x-auto`, and the row inside it is
-         * `mx-auto w-fit`. That pairing is the one that behaves at every width: when the six
-         * tiles fit, `w-fit` shrinks the row to its contents and `mx-auto` centres it; when
-         * they do not, the auto margins collapse to zero and the row starts flush left, so
-         * the first tile is always reachable.
+         * A grid, where this used to be a `snap-x overflow-x-auto` rail.
          *
-         * What it replaces was `justify-around` layered on top of `space-x-10` and a stray
-         * `px-2`, and the two spacing systems fought. At 1440px the tiles came out 63px apart
-         * with 12px of lead-in and 19px of tail — visibly loose and visibly lopsided, which is
-         * the horizontal half of the same "empty spaces" complaint. And at any width between
-         * roughly 1000px and 1280px the row was 80px wider than its own scroll box while
-         * `justify-around` quietly did nothing, so the sixth category was clipped with no
-         * scrollbar to say so (`scrollbar-hide`). A plain `gap` makes the rhythm one number.
+         * The mock-up draws all six at once on a desktop and two-up on a phone, so there is
+         * nothing left to scroll and the rail's whole problem — that a row wider than its box
+         * silently clipped the sixth category, with `scrollbar-hide` removing the only clue —
+         * disappears rather than being worked around.
+         *
+         * `grid-cols-*` in Tailwind is `repeat(n, minmax(0, 1fr))`, and the `minmax(0, …)` is
+         * load-bearing: a grid or flex child's default `min-width: auto` is exactly what pushed
+         * this page 69px wider than the viewport once before, when a `flex-1` child refused to
+         * shrink below its content. Tracks that may shrink to zero cannot do that. Measured
+         * `scrollWidth - clientWidth === 0` at 390, 768 and 1440.
+         *
+         * The column count climbs 2 → 3 → 4 → 6. Six is only reachable at `xl`, where a tile is
+         * 186px: below that the arch stops being a portrait and starts being a stripe.
+         *
+         * `gap-y` is much larger than `gap-x` because the pill that straddles each tile's lower
+         * edge hangs into the row below it. The overhang is absorbed by the tile's own bottom
+         * padding (see the link), so the row gap is pure air rather than clearance — but it
+         * still has to look like air *under a pill*, not under a photograph.
          */}
-        <div className="snap-x snap-mandatory overflow-x-auto scrollbar-hide">
-          <div className="mx-auto flex w-fit gap-6 sm:gap-8 md:gap-10">
-            {categories.map(cat => (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-12 lg:grid-cols-4 lg:gap-x-5 xl:grid-cols-6">
+          {categories.map(cat => (
+            <li key={cat.name}>
+              {/*
+               * The whole tile is the link, and its `pb-7` is structural rather than spacing.
+               *
+               * The pill is positioned against this element's padding box, so `bottom-7` lands
+               * its lower edge exactly on the arch's bottom edge and `translate-y-1/2` then
+               * drops it by half its own height — which is how it ends up straddling the edge
+               * at any text size, without a magic offset. The padding is what keeps that lower
+               * half inside the link's own box: 28px of padding against a ~34px pill leaves
+               * ~11px of slack, so the pill is clickable, it is inside the focus ring, and it
+               * does not reach into the grid row beneath.
+               */}
               <Link
-                key={cat.name}
                 href={`/products?categories=${encodeURIComponent(cat.name)}`}
-                className="flex shrink-0 snap-center flex-col items-center rounded-lg text-center transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gray-900"
+                className="group relative block rounded-t-full pb-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--wine)]"
               >
                 {/*
-                 * The sizes were not monotonic: 88px at base, then `sm:w-20` (80px) — the
-                 * tiles got *smaller* on a larger screen, which both looked like an accident
-                 * and left the band emptier than it needed to be on tablets. 88 → 96 → 144.
+                 * The arch.
+                 *
+                 * `rounded-t-full` on a 3:4 box resolves to a true half-circle: the browser
+                 * scales an over-large radius down until no edge's two radii exceed its length,
+                 * which on the top edge settles both top corners at exactly half the width. So
+                 * the dome is the tile's width across and half its width tall, and the bottom
+                 * corners stay square — which is the shape in the mock-up.
+                 *
+                 * `overflow-hidden` is what crops the photograph to that dome, and it is also
+                 * why the pill is a sibling of this element rather than a child: anything
+                 * inside here that crossed the bottom edge would be cut off by the same clip.
                  */}
-                <div className="h-[88px] w-[88px] overflow-hidden rounded-full sm:h-24 sm:w-24 md:h-36 md:w-36">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-t-full bg-[var(--gold)]/10">
                   <Image
                     src={cat.image}
                     /*
-                     * Deliberately empty. The tile's name is right underneath it in text, so
-                     * `alt={cat.name}` made the link's accessible name "Sarees Sarees" — the
-                     * picture is decoration for a label that is already there.
+                     * Deliberately empty. The tile's name is in the pill directly beneath it as
+                     * text, so `alt={cat.name}` made the link's accessible name "Sarees Sarees"
+                     * — the picture is decoration for a label that is already there.
                      */
                     alt=""
-                    width={144}
-                    height={144}
-                    /*
-                     * Without this, next/image assumes the tile fills the viewport and serves
-                     * its 3840px render into a 144px circle. `SIZES.avatar` was written for
-                     * this exact slot (see section-shell) and this section never adopted it.
-                     */
-                    sizes={SIZES.avatar}
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes={TILE_SIZES}
+                    className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
                 </div>
-                <p className="mt-2 text-xs font-medium text-gray-700 sm:text-sm">{cat.name}</p>
+
+                {/*
+                 * `w-max` with a `max-w` cap, not `w-fit`: the pill must size to its longest
+                 * name ("Indo-Western") on one line, and the cap stops a hypothetical longer one
+                 * from growing past its tile and out through the page's right edge — the
+                 * cheapest way to make a centred absolute element safe from causing the very
+                 * horizontal overflow measured above.
+                 */}
+                <span className="absolute bottom-7 left-1/2 flex w-max max-w-[calc(100%-0.5rem)] -translate-x-1/2 translate-y-1/2 items-center justify-center gap-1.5 rounded-full border border-[var(--gold)]/25 bg-white px-3 py-2 text-[11px] font-medium text-[var(--ink)] shadow-[0_2px_12px_-6px_rgba(20,18,16,0.45)] transition-colors duration-200 group-hover:text-[var(--wine)] sm:px-4 sm:text-xs motion-reduce:transition-none">
+                  <span className="truncate">{cat.name}</span>
+                  {/* `aria-hidden` keeps the arrow out of the link's accessible name. A literal
+                      "→" in the text would be read aloud, and the name is the filter value. */}
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-3 w-3 shrink-0 text-[var(--gold)] transition-colors duration-200 group-hover:text-[var(--wine)] motion-reduce:transition-none"
+                  />
+                </span>
               </Link>
-            ))}
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
