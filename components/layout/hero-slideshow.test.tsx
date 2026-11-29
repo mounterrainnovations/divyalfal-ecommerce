@@ -3,7 +3,7 @@
 // when someone is hovering or reading it, and — the one a designer will never catch in a
 // browser — that a visitor who has asked for reduced motion gets no auto-advance at all.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import HeroSlideshow, { advanceIndex, type HeroSlide } from './hero-slideshow';
 
 const SLIDES: HeroSlide[] = [
@@ -51,6 +51,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * Firing a pointer event that React will actually route, carrying a `pointerType`.
+ *
+ * Two separate traps here, and the first draft of this helper fell into both. jsdom does not
+ * implement `PointerEvent`, so `fireEvent.pointerEnter(el, { pointerType })` builds a plain
+ * `Event` and drops the property the component branches on. And a hand-rolled
+ * `new Event('pointerenter')` never reaches React's handler at all — which made the touch
+ * test pass for the wrong reason, since "did not pause" is also what you get when the event
+ * is never delivered.
+ *
+ * `createEvent` builds the object `fireEvent` would, so React routes it; the property is then
+ * defined on that instance.
+ */
+function pointerEnterWith(element: Element, pointerType: string) {
+  // `pointerenter` does not bubble, and React derives `onPointerEnter` from the bubbling
+  // `pointerover` at its root container. Dispatching the enter event directly therefore
+  // reaches nothing — which is what made the first two versions of this helper useless.
+  const event = createEvent.pointerOver(element);
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  fireEvent(element, event);
+}
+
 describe('advanceIndex', () => {
   it('steps forward and wraps past the last slide', () => {
     expect(advanceIndex(0, 4)).toBe(1);
@@ -86,6 +108,35 @@ describe('HeroSlideshow', () => {
    * that prevents it is the honest second best, and a reviewer who sees this fail will find
    * the reasoning in `hero-slideshow.tsx`.
    */
+  /*
+   * The hover-pause used to apply to every pointer type. On a phone that stopped the hero for
+   * good: a touch fires `pointerenter`, and `pointerleave` frequently never arrives, so one tap
+   * — or a scroll that began on the photograph — left the slideshow paused for the rest of the
+   * visit. The owner reported it as "the photo doesn't auto scroll".
+   */
+  it('does not pause when a finger touches it, because a touch is not a hover', () => {
+    vi.useFakeTimers();
+    render(<HeroSlideshow slides={SLIDES} label="Runway photographs" intervalMs={1000} />);
+    const region = screen.getByRole('region', { name: 'Runway photographs' });
+
+    // A touch arrives and — as on a real device — no matching leave ever follows.
+    pointerEnterWith(region, 'touch');
+    act(() => void vi.advanceTimersByTime(1000));
+
+    expect(visibleSlideAlt()).toBe('Second plate');
+  });
+
+  it('still pauses for anything that is not a touch, which is a deliberate look', () => {
+    vi.useFakeTimers();
+    render(<HeroSlideshow slides={SLIDES} label="Runway photographs" intervalMs={1000} />);
+    const region = screen.getByRole('region', { name: 'Runway photographs' });
+
+    pointerEnterWith(region, 'mouse');
+    act(() => void vi.advanceTimersByTime(5000));
+
+    expect(visibleSlideAlt()).toBe('First plate');
+  });
+
   it('fills its parent by absolute positioning, never by a percentage height', () => {
     const { container } = render(<HeroSlideshow slides={SLIDES} label="Runway photographs" />);
     const root = container.firstElementChild;
@@ -124,11 +175,13 @@ describe('HeroSlideshow', () => {
     render(<HeroSlideshow slides={SLIDES} label="Runway photographs" intervalMs={1000} />);
     const region = screen.getByRole('region', { name: 'Runway photographs' });
 
-    fireEvent.pointerEnter(region);
+    // `pointerType` is now load-bearing: only a mouse pauses. A bare event has no type and
+    // is therefore not a hover, which is the whole point of the fix this guards.
+    fireEvent.pointerEnter(region, { pointerType: 'mouse' });
     act(() => void vi.advanceTimersByTime(5000));
     expect(visibleSlideAlt()).toBe('First plate');
 
-    fireEvent.pointerLeave(region);
+    fireEvent.pointerLeave(region, { pointerType: 'mouse' });
     act(() => void vi.advanceTimersByTime(1000));
     expect(visibleSlideAlt()).toBe('Second plate');
   });

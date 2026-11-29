@@ -140,21 +140,25 @@ const ProductDetails = ({
 
   return (
     /*
-     * STICKY, BUT ONLY WHERE THERE IS A SECOND COLUMN TO BE STICKY BESIDE.
+     * NO STICKY, AND NO INNER SCROLLBAR. The owner asked for this directly, and they are right.
      *
-     * The grid in `app/product/[id]/page.tsx` is one column until `lg`, so at 390px and at
-     * 768px this is an ordinary block in the flow: nothing is pinned, nothing has an inner
-     * scrollbar, and the page scrolls once. That is the whole reason the sticky classes carry
-     * an `lg:` prefix — a sticky panel on a narrow screen is where scroll traps come from.
+     * It used to be `lg:sticky` with `lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto`. The
+     * reasoning was sound as far as it went: with every accordion open this column is taller
+     * than a 900px viewport, and a sticky element taller than the viewport pins its top and
+     * puts its own bottom permanently out of reach — so it scrolled internally instead.
      *
-     * From `lg` up it pins under the header while the photograph mosaic runs past it. The
-     * max-height is what keeps it honest: with every accordion open this column is taller than
-     * a 900px viewport, and a sticky element taller than the viewport pins its top and puts its
-     * own bottom permanently out of reach. So it scrolls internally instead, with scroll
-     * chaining left at the browser default — reaching the bottom of the column continues the
-     * page, which is exactly what `overscroll-contain` would have broken.
+     * But that trades one problem for a worse one. A panel with its own scrollbar sitting
+     * beside a page that also scrolls means a wheel gesture does different things depending on
+     * which half of the screen the cursor is over, the browser's find-in-page can land on text
+     * inside a box the reader has to then scroll separately, and on a trackpad the two scrolls
+     * fight at every boundary. A product page is a thing you read top to bottom once; it does
+     * not need two scroll contexts to do that.
+     *
+     * So the column is an ordinary block at every width and the page scrolls once. The
+     * photograph mosaic beside it is taller, which simply means the column ends first and the
+     * mosaic continues — which is what the reference shop does too.
      */
-    <div className="space-y-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+    <div className="space-y-6 lg:self-start">
       <div className="flex items-start justify-between gap-3">
         <h1 className="font-serif text-3xl leading-tight text-[var(--ink)] sm:text-4xl lg:text-[2.75rem]">
           {product.name}

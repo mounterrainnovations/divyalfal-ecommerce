@@ -171,7 +171,20 @@ const Hero = () => {
                   borders on the items rather than characters between them — a pipe typed into
                   the markup is read aloud.
                 */}
-                <ul className="mt-10 flex flex-wrap items-stretch gap-x-5 gap-y-4 sm:gap-x-7 lg:mt-12">
+                {/*
+                  STACKED ON A PHONE, A ROW FROM `sm` UP.
+                  
+                  These were a single wrapping row. Three marks do not fit across 390px, so it
+                  broke two-and-one — and because the divider is a left border on every item
+                  after the first, the third one wrapped onto its own line still wearing a rule
+                  with nothing to its left. A hanging divider reads as a rendering fault.
+                  
+                  Below `sm` they are therefore a column with no rules at all: vertical space
+                  already separates them, and a border would be decoration arguing with the
+                  layout. The row and its dividers come back the moment there is width for all
+                  three side by side.
+                */}
+                <ul className="mt-10 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-stretch sm:gap-x-7 sm:gap-y-4 lg:mt-12">
                   {hero.marks.map((mark, index) => {
                     const Icon = MARK_ICONS[mark.icon] ?? Sparkles;
                     return (
@@ -180,7 +193,7 @@ const Hero = () => {
                         className={
                           index === 0
                             ? 'flex items-center gap-2.5'
-                            : 'flex items-center gap-2.5 border-l border-white/25 pl-5 sm:pl-7'
+                            : 'flex items-center gap-2.5 sm:border-l sm:border-white/25 sm:pl-7'
                         }
                       >
                         <Icon
@@ -189,7 +202,7 @@ const Hero = () => {
                           aria-hidden="true"
                           className="shrink-0 text-white/70"
                         />
-                        <span className="max-w-[7rem] text-[11px] leading-tight tracking-[0.1em] text-white/85 uppercase sm:text-xs">
+                        <span className="text-[11px] leading-tight tracking-[0.1em] text-white/85 uppercase sm:max-w-[7rem] sm:text-xs">
                           {mark.label}
                         </span>
                       </li>

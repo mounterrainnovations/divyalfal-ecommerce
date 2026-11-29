@@ -127,11 +127,33 @@ export default function HeroSlideshow({
       role="region"
       aria-roledescription="carousel"
       aria-label={label}
-      onPointerEnter={pause}
-      onPointerLeave={resume}
+      /*
+        HOVER-PAUSE IS FOR MICE ONLY, and that restriction is a bug fix.
+        
+        These were `onPointerEnter={pause}` / `onPointerLeave={resume}` with no guard. On a
+        phone that is a trap: a touch fires `pointerenter` on whatever is under the finger, and
+        `pointerleave` frequently never arrives at all — the pointer ceases to exist rather than
+        moving away. So one tap anywhere on the hero, or a scroll that happened to begin on it,
+        paused the slideshow for the rest of the visit. The photographs simply stopped, which
+        is what the owner saw on their phone.
+        
+        The test excludes TOUCH rather than requiring MOUSE, and the difference matters: an
+        event with no `pointerType` at all is a real case — jsdom does not implement
+        PointerEvent, and older engines fire the event without the property. Requiring
+        `=== 'mouse'` therefore silently disabled hover-pause everywhere that is true, which
+        the tests below caught. Excluding the one input type that is not a hover keeps the
+        feature working wherever the property is missing, and still fixes the phone.
+      */
+      onPointerEnter={event => {
+        if (event.pointerType !== 'touch') pause();
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType !== 'touch') resume();
+      }}
       /* React's onFocus/onBlur are focusin/focusout, so they fire for the dots inside. Pausing
          on focus matters more than pausing on hover: a keyboard visitor who has tabbed to the
-         dots is reading them, and having the picture change underneath is disorienting. */
+         dots is reading them, and having the picture change underneath is disorienting. This
+         one is kept for every input type — focus is always deliberate. */
       onFocus={pause}
       onBlur={resume}
     >
