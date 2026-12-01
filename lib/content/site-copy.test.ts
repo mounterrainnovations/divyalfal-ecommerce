@@ -22,14 +22,14 @@ describe('siteCopy', () => {
   it('preserves all five testimonials verbatim and unattributed', () => {
     expect(siteCopy.home.testimonials).toHaveLength(5);
     expect(siteCopy.home.testimonials[0].quote).toBe(
-      'Wearing Divyafal by Alpa Rawat was an experience not just a dress, but a story. I felt truly unique and ethereal in my lehenga.'
+      'Wearing Divyafal by Alpa Rawal was an experience not just a dress, but a story. I felt truly unique and ethereal in my lehenga.'
     );
     expect(siteCopy.home.testimonials.every(t => !('name' in t) || t.name === '')).toBe(true);
   });
 
   it('preserves the typographic apostrophes in the testimonials', () => {
     expect(siteCopy.home.testimonials[1].quote).toBe(
-      'Alpa Rawat’s craftsmanship is unmatched. Every stitch reflects artistry, blending structure and elegance into wearable art.'
+      'Alpa Rawal’s craftsmanship is unmatched. Every stitch reflects artistry, blending structure and elegance into wearable art.'
     );
     expect(siteCopy.home.testimonials[2].quote).toBe(
       'Divyafal’ lives up to its name. My outfit felt like a rare treasure timeless, personal, and heirloom-worthy.'
@@ -65,9 +65,16 @@ describe('siteCopy', () => {
     );
   });
 
-  it('spells the founder Alpa Rawat everywhere', () => {
-    expect(JSON.stringify(siteCopy)).not.toContain('Alpa Rawal');
-    expect(siteCopy.home.testimonials[0].quote).toContain('Alpa Rawat');
+  it('spells the founder Alpa Rawal everywhere, including the hero byline', () => {
+    // `Rawat` was the published spelling until the owner confirmed otherwise. It is asserted
+    // absent rather than merely unused, because it survived in two testimonials, a seed and a
+    // snapshot after the first attempt to remove it.
+    expect(JSON.stringify(siteCopy)).not.toContain('Alpa Rawat');
+    expect(siteCopy.home.testimonials[0].quote).toContain('Alpa Rawal');
+    // The hero byline was added from a mock-up that spelled it `Rawal`. It is the most
+    // prominent place her name appears on the site, so it is pinned here too: the published
+    // spelling is one decision, not one per component.
+    expect(siteCopy.home.hero.byline).toBe('by Alpa Rawal');
   });
 
   it('does not revive the commented-out founder card', () => {
@@ -87,8 +94,32 @@ describe('siteCopy', () => {
     expect(JSON.stringify(siteCopy)).not.toContain('"href":"#"');
   });
 
-  it('carries only the wordmark and the two media sources in the hero', () => {
-    expect(Object.keys(siteCopy.home.hero)).toEqual(['wordmark', 'desktopImage', 'mobileVideo']);
+  it('carries the wordmark, the two media sources and the hero copy', () => {
+    /*
+     * This list grew. The hero had no words at all — a wordmark over a photograph — until the
+     * owner supplied a mock-up with an eyebrow, a byline, a sentence, two buttons and three
+     * marks. They live here rather than in the component so the Content screen can edit them,
+     * which is where every other line on the shop lives.
+     *
+     * The list is asserted in order rather than as a set so that a key added without a thought
+     * about where it belongs shows up as a failure.
+     */
+    expect(Object.keys(siteCopy.home.hero)).toEqual([
+      'wordmark',
+      'desktopImage',
+      'mobileVideo',
+      'eyebrow',
+      'byline',
+      'blurb',
+      'primaryCta',
+      'secondaryCta',
+      'marks',
+    ]);
+    // Every mark names a drawing the hero maps to an icon it already imports, never a file.
+    expect(siteCopy.home.hero.marks.map(mark => mark.icon)).toEqual(['needle', 'bloom', 'form']);
+    // Both buttons must land on a page that exists; a hero CTA into a 404 is the worst of them.
+    expect(siteCopy.home.hero.primaryCta.href).toBe('/products');
+    expect(siteCopy.home.hero.secondaryCta.href).toBe('/contact-us');
     // The brand's own spelling, not an uppercased presentation of it: Task 5 applies
     // `text-transform: uppercase` and the eyebrow tracking in CSS.
     expect(siteCopy.home.hero.wordmark).toBe('Divyafal');
@@ -138,7 +169,10 @@ describe('siteCopy', () => {
     expect(siteCopy.home.explore.cta).toBe('View All');
     expect(siteCopy.home.style.heading).toBe('Shop By Style');
     expect(siteCopy.home.testimonialsHeading).toBe('What Our Customers Say');
-    expect(siteCopy.home.about.heading).toBe('About Divyafal');
+    // Two halves, because the About mock-up sets the founder's name in maroon italic beside a
+    // near-black "Meet". The owner approved the wording change from "About Divyafal".
+    expect(siteCopy.home.about.heading).toBe('Meet');
+    expect(siteCopy.home.about.headingAccent).toBe('Alpa Rawal');
     expect(siteCopy.home.values.heading).toBe('Our Values');
     expect(siteCopy.home.academy.heading).toBe('Virasat Academy');
     expect(siteCopy.home.academy.cta).toBe('Apply Now');
@@ -338,15 +372,17 @@ describe('siteCopy snapshot', () => {
   it('has not gained or lost a single leaf', () => {
     // Explicit, so an added or removed key is a loud failure rather than a quiet
     // snapshot update. Change this number only together with an approved copy change.
-    expect(Object.keys(flat)).toHaveLength(370);
+    // 389 since the About heading became two leaves, `heading` and `headingAccent`, for the
+    // owner's two-tone "Meet Alpa Rawal".
+    expect(Object.keys(flat)).toHaveLength(389);
   });
 
-  // The 370 above is a string count. The numeric leaves (garment prices, testimonial ratings)
+  // The 389 above is a string count. The numeric leaves (garment prices, testimonial ratings)
   // are content the snapshot cannot hold, so they get the same loud protection here: the CMS
-  // seed stores them, so the database holds 370 + 13 = 383 blocks, not 370.
+  // seed stores them too, so the database holds 389 + 13 = 402 blocks, not 389.
   it('has not gained or lost a single numeric leaf', () => {
     expect(Object.keys(numericLeaves(all))).toHaveLength(13);
-    expect(Object.keys(all)).toHaveLength(383);
+    expect(Object.keys(all)).toHaveLength(402);
   });
 
   it('matches the committed copy, string for string', () => {

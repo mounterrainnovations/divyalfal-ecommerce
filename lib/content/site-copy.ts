@@ -17,9 +17,18 @@
  *      placeholder phone and email are gone, including where the policy pages
  *      printed the placeholder email in prose. Neither placeholder is written
  *      anywhere in this file, comments included, so a raw grep gate stays green.
- *   2. The founder is spelled `Alpa Rawat`, as the live testimonials spell her. A
- *      misspelling of her surname sits in a commented-out block and is not carried
- *      at all: markup the client switched off is not published content.
+ *   2. The founder is spelled `Alpa Rawal`.
+ *
+ *      This was wrong for a while and is worth recording. The original transcription
+ *      standardised on `Rawat` because the two live testimonials spelled it that way,
+ *      and `Rawal` — which is what the logo asset says — was written off as the
+ *      misspelling. It was the other way round: the owner has confirmed `Rawal`. So
+ *      the testimonials carried her surname wrong on the public homepage, and the
+ *      logo was right all along.
+ *
+ *      The lesson is the ordering, not the letter: a majority of occurrences in a
+ *      codebase is not evidence about a person's name, because every one of them can
+ *      descend from the same first mistake. Only the owner settles it.
  *   3. `footer.social` is empty -- the old markup had only placeholder anchors and
  *      no real profile URLs have been supplied.
  *
@@ -36,6 +45,19 @@
  *     an extraction one.
  */
 export const siteCopy = {
+  /*
+   * The strip above the navigation.
+   *
+   * Transcribed from the owner's mock-up, like the hero's copy. `appointment` points at the
+   * contact page because that is the only way this shop can actually take a booking today —
+   * there is no scheduling system, and a link that opened nothing would be worse than no
+   * link. The words are the owner's; the destination is the truthful one.
+   */
+  announcement: {
+    tagline: ['Custom Couture', 'Occasion Wear', 'Contemporary Ethnic'],
+    appointment: { label: 'Book a Studio Appointment', href: '/contact-us' },
+  },
+
   nav: {
     logo: {
       src: '/DivyafalLogo.png',
@@ -59,6 +81,36 @@ export const siteCopy = {
       desktopImage: '/slideshow/dmw-136.jpg',
       mobileVideo:
         'https://duwwgyobnpuqsqdromzj.supabase.co/storage/v1/object/public/product-images/bg_video.webm',
+
+      /*
+       * The hero's words.
+       *
+       * EVERY STRING BELOW CAME FROM THE OWNER'S OWN MOCK-UP, transcribed, not written here.
+       * The hero had no copy at all before this — a wordmark over a photograph — so these are
+       * new to the codebase but not new to the brand: they are what the owner asked the page
+       * to say. They live in `siteCopy` rather than in the component so the Content screen can
+       * edit them once they are seeded, which is where every other line on the shop lives.
+       */
+      eyebrow: 'Fashion Studio',
+      /*
+       * `Rawal`, which is what the owner's mock-up and the logo asset both say, and what
+       * the owner has since confirmed. The testimonials were corrected to match; see the
+       * note at the top of this file for why they were wrong in the first place.
+       */
+      byline: 'by Alpa Rawal',
+      blurb: 'Timeless ethnic and contemporary couture, crafted for every occasion.',
+      primaryCta: { label: 'Explore Collections', href: '/products' },
+      secondaryCta: { label: 'Book a Consultation', href: '/contact-us' },
+      /*
+       * The three marks under the buttons. `icon` names a drawing, not a file: the component
+       * maps each to a line icon it already imports, so nothing here points at an asset that
+       * has to exist.
+       */
+      marks: [
+        { icon: 'needle', label: 'Custom Couture' },
+        { icon: 'bloom', label: 'Occasion Wear' },
+        { icon: 'form', label: 'Personalised Styling' },
+      ],
     },
 
     categories: {
@@ -188,14 +240,14 @@ export const siteCopy = {
       {
         name: '',
         quote:
-          'Wearing Divyafal by Alpa Rawat was an experience not just a dress, but a story. I felt truly unique and ethereal in my lehenga.',
+          'Wearing Divyafal by Alpa Rawal was an experience not just a dress, but a story. I felt truly unique and ethereal in my lehenga.',
         image: '/testimonials/1.png',
         rating: 5,
       },
       {
         name: '',
         quote:
-          'Alpa Rawat’s craftsmanship is unmatched. Every stitch reflects artistry, blending structure and elegance into wearable art.',
+          'Alpa Rawal’s craftsmanship is unmatched. Every stitch reflects artistry, blending structure and elegance into wearable art.',
         image: '/testimonials/2.png',
         rating: 5,
       },
@@ -223,7 +275,17 @@ export const siteCopy = {
     ],
 
     about: {
-      heading: 'About Divyafal',
+      /*
+       * The heading is stored as its two halves because the owner's mock-up draws it in two
+       * tones: "Meet" in near-black and her name in maroon italic. `SectionMasthead` takes them
+       * as `title` and `accent`, so splitting them here is what lets the section render the
+       * mock-up without any component choosing its own red or its own slant.
+       *
+       * It read "About Divyafal" until the owner's About mock-up replaced it; that is an
+       * approved copy change, not a transcription of the old page.
+       */
+      heading: 'Meet',
+      headingAccent: 'Alpa Rawal',
       body: "In 2010, our founder embarked on an extraordinary journey with nothing but a dream and 16 carefully curated sarees. What started as a small venture has blossomed into a luxury fashion design studio that celebrates the art of personalized elegance. Today, Divyafal stands as a testament to the power of vision, creativity, and unwavering commitment to excellence. Our fashion show represents the culmination of years of artistic exploration and the celebration of individual style. This year's showcase promises to be our most spectacular yet, featuring cutting-edge designs, world-class models, and an unforgettable experience that defines luxury fashion.",
       image: '/About.jpeg',
       imageAlt: 'Divyafal Boutique',

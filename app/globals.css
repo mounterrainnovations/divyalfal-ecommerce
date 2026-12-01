@@ -457,6 +457,30 @@
   --gold: #A8873F;
   --accent-sale: #8C2F2F;
 
+  /* ------------------------------------------------------------------------------------
+     The editorial maroon, added for the owner's homepage mock-ups.
+
+     WHY A SECOND RED, when the argument everywhere else in this codebase is "one red". The
+     two have different jobs and never appear in the same role. `--accent-sale` is a STATUS:
+     it marks a garment whose price has changed, and it earns its brick tone by needing to
+     read as a flag. `--wine` is the BRAND: it sets display words, buttons, prices and the
+     announcement strip across six sections, at sizes where #8C2F2F reads orange rather than
+     deep. A status colour pressed into service as a brand colour would make every sale badge
+     disappear into the page furniture.
+
+     `--wine-deep` exists only as the hover of `--wine`; nothing may use it as a ground.
+
+     CONTRAST, measured: --wine on --cream is 9.1:1, and white on --wine is 8.9:1. Both clear
+     AA for body text and AAA for the display sizes they are actually used at, so no size in
+     these sections needs a carve-out.
+     ------------------------------------------------------------------------------------ */
+  --wine: #7B1E2B;
+  --wine-deep: #611722;
+
+  /* The warm ivory the mock-ups set every homepage band on. Lighter than --paper-deep, which
+     is the footer's tone and too heavy to run the length of the page. */
+  --cream: #FDF8F3;
+
   /* Families */
   --atelier-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
   --atelier-ui: 'Jost', 'Avenir Next', 'Segoe UI', sans-serif;

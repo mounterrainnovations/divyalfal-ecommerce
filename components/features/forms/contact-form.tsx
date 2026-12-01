@@ -2,14 +2,70 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { postEnquiry } from '@/lib/enquiries/submit';
+import { MADE_TO_ORDER_SIZE } from '@/components/features/products/variant-sizes';
+
+/**
+ * The opening line of an enquiry that arrived from a garment, or '' for a visitor who came to
+ * the contact page by themselves.
+ *
+ * Exported so the shape of the message is pinned by a test rather than by reading the markup.
+ * The size is a late addition and the reason it needs its own branch is `Custom`: it is a real
+ * `ProductVariant` row meaning "made to your measurements", and "I am interested in size
+ * Custom" is not a sentence anyone would write. The stored word still arrives in the URL —
+ * `product-details.tsx` sends the row's own spelling so the studio sees its own vocabulary —
+ * and it is translated into English here, once, at the only place it is read by a person.
+ */
+export function enquiryOpening({
+  name,
+  id,
+  size,
+}: {
+  name: string;
+  id: string;
+  size: string;
+}): string {
+  if (!name) return '';
+  const reference = id ? ` (ref ${id.slice(0, 8)})` : '';
+  const sized =
+    size.length === 0
+      ? ''
+      : size.toLowerCase() === MADE_TO_ORDER_SIZE.toLowerCase()
+        ? ' I would like it made to my measurements.'
+        : ` I am interested in size ${size}.`;
+  return `I would like to enquire about "${name}"${reference}.${sized}
+
+`;
+}
 
 const ContactForm = () => {
+  /*
+   * A garment named in the URL.
+   *
+   * The bag button on every product card links here as
+   * `/contact-us?product=<id>&name=<name>` — see `components/features/products/card-actions.tsx`
+   * for why that button is an enquiry rather than a basket. The product page's full-width
+   * "Enquire about this piece" button adds `&size=<size>` when the visitor has chosen one.
+   * This is the other end of all of it: the message arrives already written, so the visitor's
+   * only job is to say what they want to know. An enquiry form that made them retype the name
+   * of the dress they just tapped — or the size they just picked — would be the kind of thing
+   * that loses the enquiry.
+   *
+   * The id rides along in the message too, because `Enquiry` has no product column and the
+   * shop needs to know *which* "Ochre Indo-Western Pleated Set" if there are ever two. The
+   * size is in the message for the same reason: there is nowhere else in the record to put it.
+   */
+  const params = useSearchParams();
+  const askedAbout = params.get('name')?.trim() ?? '';
+  const askedAboutId = params.get('product')?.trim() ?? '';
+  const askedAboutSize = params.get('size')?.trim() ?? '';
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    message: '',
+    message: enquiryOpening({ name: askedAbout, id: askedAboutId, size: askedAboutSize }),
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
